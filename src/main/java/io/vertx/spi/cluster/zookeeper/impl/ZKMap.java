@@ -172,7 +172,12 @@ abstract class ZKMap<K, V> {
     boolean isClusterSerializable = in.readBoolean();
     if (isClusterSerializable) {
       String className = in.readUTF();
-      Class<?> clazz = Thread.currentThread().getContextClassLoader().loadClass(className);
+      // The thread might not have a context class loader, e.g. when the caller is a ZooKeeper client thread
+      ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+      if (classLoader == null) {
+        classLoader = ZKMap.class.getClassLoader();
+      }
+      Class<?> clazz = classLoader.loadClass(className);
       int length = in.readInt();
       byte[] body = new byte[length];
       in.readFully(body);
